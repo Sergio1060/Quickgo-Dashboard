@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QUICK GO — Tablero Operacional</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#07090d;--s1:#0e1117;--s2:#141920;--s3:#1c2330;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.13);
+  --gold:#f0b429;--green:#34d399;--blue:#38bdf8;
+  --red:#f87171;--purple:#a78bfa;--orange:#fb923c;
+  --text:#e2e8f0;--muted:#64748b;--muted2:#94a3b8;
+  --hf:'Bebas Neue',sans-serif;--bf:'Outfit',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--bf);min-height:100vh;overflow-x:hidden}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 45% at 95% 0%,rgba(240,180,41,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 55% 55% at 0% 95%,rgba(56,189,248,.04) 0%,transparent 55%);
+}
+#loader{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9999;gap:18px;transition:opacity .6s;
+}
+#loader.out{opacity:0;pointer-events:none}
+.ld-logo{font-family:var(--hf);font-size:56px;letter-spacing:4px;color:var(--gold)}
+.ld-bar{width:220px;height:2px;background:var(--s3);border-radius:2px;overflow:hidden}
+.ld-fill{height:100%;background:var(--gold);border-radius:2px;animation:ldf 1.6s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes ldf{from{width:0}to{width:100%}}
+.ld-txt{font-size:13px;color:var(--muted);letter-spacing:1px}
+header{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 32px;
+  background:rgba(7,9,13,.92);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-icon{
+  width:33px;height:33px;background:var(--gold);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--hf);font-size:14px;color:#000;
+}
+.brand-name{font-family:var(--hf);font-size:22px;letter-spacing:2px}
+.brand-name b{color:var(--gold)}
+.h-right{display:flex;align-items:center;gap:12px}
+.live{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+#ts{font-size:12px;color:var(--muted)}
+.btn{
+  background:var(--s2);border:1px solid var(--border2);
+  color:var(--text);padding:7px 15px;border-radius:8px;
+  font-family:var(--bf);font-size:13px;cursor:pointer;transition:all .2s;
+}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+main{position:relative;z-index:1;max-width:1380px;margin:0 auto;padding:26px 32px 64px}
+.slbl{
+  font-family:var(--hf);font-size:11px;letter-spacing:3px;
+  color:var(--muted);margin-bottom:12px;margin-top:30px;
+}
+.slbl:first-child{margin-top:0}
+.ptabs{display:flex;gap:6px;margin-bottom:22px;flex-wrap:wrap}
+.ptab{
+  padding:6px 18px;border-radius:20px;font-size:13px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--muted);cursor:pointer;font-family:var(--bf);transition:all .2s;
+}
+.ptab.on{background:var(--gold);color:#000;border-color:var(--gold);font-weight:600}
+.filters{
+  display:flex;flex-wrap:wrap;gap:10px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:12px;padding:16px 20px;margin-bottom:26px;
+  animation:up .4s ease both;
+}
+.fg{display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px}
+.fg label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+select{
+  background:var(--s2);border:1px solid var(--border2);color:var(--text);
+  padding:8px 30px 8px 11px;border-radius:8px;font-family:var(--bf);
+  font-size:13px;cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+}
+select:focus{outline:none;border-color:var(--gold)}
+#err{
+  display:none;background:rgba(248,113,113,.08);
+  border:1px solid rgba(248,113,113,.25);border-radius:10px;
+  padding:14px 20px;margin-bottom:20px;color:var(--red);font-size:13px;
+}
+#err.show{display:block}
+.krow{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));
+  gap:13px;margin-bottom:26px;
+}
+.kpi{
+  background:var(--s1);border:1px solid var(--border);border-radius:13px;
+  padding:19px 21px;position:relative;overflow:hidden;
+  animation:up .5s ease both;transition:transform .2s,border-color .2s;
+}
+.kpi:hover{transform:translateY(-2px);border-color:var(--border2)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
+.kpi.gd::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.kpi.gn::after{background:linear-gradient(90deg,var(--green),transparent)}
+.kpi.bl::after{background:linear-gradient(90deg,var(--blue),transparent)}
+.kpi.pu::after{background:linear-gradient(90deg,var(--purple),transparent)}
+.kpi.rd::after{background:linear-gradient(90deg,var(--red),transparent)}
+.kpi.or::after{background:linear-gradient(90deg,var(--orange),transparent)}
+.klbl{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.kval{font-family:var(--hf);font-size:34px;letter-spacing:-.5px;line-height:1}
+.kpi.gd .kval{color:var(--gold)}
+.kpi.gn .kval{color:var(--green)}
+.kpi.bl .kval{color:var(--blue)}
+.kpi.pu .kval{color:var(--purple)}
+.kpi.rd .kval{color:var(--red)}
+.kpi.or .kval{color:var(--orange)}
+.ksub{font-size:12px;color:var(--muted2);margin-top:5px}
+.kdelta{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:11px;padding:2px 9px;border-radius:20px;margin-top:8px;
+}
+.kdelta.up{background:rgba(52,211,153,.1);color:var(--green)}
+.kdelta.dn{background:rgba(248,113,113,.1);color:var(--red)}
+.kdelta.eq{background:rgba(100,116,139,.1);color:var(--muted2)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:26px}
+@media(max-width:780px){.cgrid{grid-template-columns:1fr}}
+.cc{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:13px;padding:22px;animation:up .5s ease both;
+}
+.cc.wide{grid-column:1/-1}
+.cch{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cct{font-family:var(--hf);font-size:15px;letter-spacing:.5px}
+.ccb{
+  font-size:11px;color:var(--muted);background:var(--s3);
+  padding:3px 10px;border-radius:20px;border:1px solid var(--border);
+}
+.cw{position:relative;height:220px}
+.cw.tall{height:265px}
+.city-list{display:flex;flex-direction:column;gap:11px}
+.city-item{display:grid;grid-template-columns:140px 1fr 95px;align-items:center;gap:12px}
+.city-nm{font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.city-track{height:7px;background:var(--s3);border-radius:4px;overflow:hidden}
+.city-bar{height:100%;background:linear-gradient(90deg,var(--gold),#f5c950);border-radius:4px;transition:width .9s cubic-bezier(.4,0,.2,1)}
+.city-vl{font-size:12px;color:var(--text);text-align:right;font-weight:500}
+.tcard{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:13px;overflow:hidden;animation:up .6s ease both;
+}
+.thead-row{
+  padding:17px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.thead-row h3{font-family:var(--hf);font-size:16px;letter-spacing:.5px}
+.twrap{overflow-x:auto;max-height:440px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  padding:10px 13px;text-align:left;font-size:10px;
+  letter-spacing:1px;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--border);position:sticky;top:0;
+  background:var(--s1);white-space:nowrap;z-index:2;
+}
+td{
+  padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.03);
+  white-space:nowrap;
+}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.pill.fin{background:rgba(52,211,153,.1);color:var(--green)}
+.pill.can{background:rgba(248,113,113,.1);color:var(--red)}
+.pill.pen{background:rgba(240,180,41,.1);color:var(--gold)}
+.pill.def{background:rgba(100,116,139,.1);color:var(--muted2)}
+.num{color:var(--gold);font-weight:500}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="ld-logo">QUICK GO</div>
+  <div class="ld-bar"><div class="ld-fill"></div></div>
+  <div class="ld-txt">Cargando datos operacionales…</div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">QG</div>
+    <div class="brand-name">QUICK <b>GO</b></div>
+  </div>
+  <div class="h-right">
+    <div class="live"><div class="dot"></div>En vivo</div>
+    <div id="ts">—</div>
+    <button class="btn" onclick="init()">↻ Actualizar</button>
+  </div>
+</header>
+
+<main>
+  <div id="err">⚠ No se pudo cargar el archivo. Verifica que la hoja de Google Sheets esté publicada públicamente como CSV.</div>
+
+  <div class="slbl">Período de análisis</div>
+  <div class="ptabs">
+    <button class="ptab on" onclick="setPeriod('todo',this)">Todo</button>
+    <button class="ptab" onclick="setPeriod('hoy',this)">Hoy</button>
+    <button class="ptab" onclick="setPeriod('semana',this)">Esta semana</button>
+    <button class="ptab" onclick="setPeriod('mes',this)">Este mes</button>
+    <button class="ptab" onclick="setPeriod('enero',this)">Enero</button>
+    <button class="ptab" onclick="setPeriod('febrero',this)">Febrero</button>
+    <button class="ptab" onclick="setPeriod('marzo',this)">Marzo</button>
+    <button class="ptab" onclick="setPeriod('abril',this)">Abril</button>
+  </div>
+
+  <div class="slbl">Filtros</div>
+  <div class="filters">
+    <div class="fg">
+      <label>Ciudad</label>
+      <select id="f-ciudad" onchange="render()"><option value="">Todas las ciudades</option></select>
+    </div>
+    <div class="fg">
+      <label>Empresa</label>
+      <select id="f-empresa" onchange="render()"><option value="">Todas las empresas</option></select>
+    </div>
+    <div class="fg">
+      <label>Nombre Trabajador</label>
+      <select id="f-trabajador" onchange="render()"><option value="">Todos los trabajadores</option></select>
+    </div>
+    <div class="fg">
+      <label>Tipo de Servicio</label>
+      <select id="f-servicio" onchange="render()"><option value="">Todos los servicios</option></select>
+    </div>
+    <div class="fg">
+      <label>Estado</label>
+      <select id="f-estado" onchange="render()"><option value="">Todos</option></select>
+    </div>
+  </div>
+
+  <div class="slbl">Indicadores clave</div>
+  <div class="krow">
+    <div class="kpi gd" style="animation-delay:.04s">
+      <div class="klbl">Ganancias Totales</div>
+      <div class="kval" id="k-gan">—</div>
+      <div class="ksub" id="k-gan-sub">período seleccionado</div>
+      <div class="kdelta eq" id="k-gan-d">—</div>
+    </div>
+    <div class="kpi gn" style="animation-delay:.08s">
+      <div class="klbl">Precio Total Facturado</div>
+      <div class="kval" id="k-precio">—</div>
+      <div class="ksub">Valor cobrado al cliente</div>
+    </div>
+    <div class="kpi bl" style="animation-delay:.12s">
+      <div class="klbl">Margen Bruto</div>
+      <div class="kval" id="k-rent">—</div>
+      <div class="ksub">Ganancias / Precio total</div>
+    </div>
+    <div class="kpi pu" style="animation-delay:.16s">
+      <div class="klbl">Servicios Realizados</div>
+      <div class="kval" id="k-serv">—</div>
+      <div class="ksub" id="k-serv-sub">registros filtrados</div>
+    </div>
+    <div class="kpi rd" style="animation-delay:.20s">
+      <div class="klbl">Trabajadores Activos</div>
+      <div class="kval" id="k-trab">—</div>
+      <div class="ksub">Únicos en período</div>
+    </div>
+    <div class="kpi or" style="animation-delay:.24s">
+      <div class="klbl">Ciudades Cubiertas</div>
+      <div class="kval" id="k-ciu">—</div>
+      <div class="ksub">Cobertura activa</div>
+    </div>
+  </div>
+
+  <div class="slbl">Análisis visual</div>
+  <div class="cgrid">
+    <div class="cc wide" style="animation-delay:.28s">
+      <div class="cch">
+        <div class="cct">Variación de Ganancias — Día / Semana / Mes</div>
+        <div class="ccb" id="b-tiempo">por fecha</div>
+      </div>
+      <div class="cw tall"><canvas id="ch-tiempo"></canvas></div>
+    </div>
+    <div class="cc" style="animation-delay:.32s">
+      <div class="cch">
+        <div class="cct">Ganancias por Ciudad</div>
+        <div class="ccb" id="b-ciudad">top ciudades</div>
+      </div>
+      <div class="cw"><canvas id="ch-ciudad"></canvas></div>
+    </div>
+    <div class="cc" style="animation-delay:.36s">
+      <div class="cch">
+        <div class="cct">Tipo de Servicio</div>
+        <div class="ccb">distribución</div>
+      </div>
+      <div class="cw"><canvas id="ch-servicio"></canvas></div>
+    </div>
+    <div class="cc" style="animation-delay:.40s">
+      <div class="cch">
+        <div class="cct">Top 10 Trabajadores</div>
+        <div class="ccb">por ganancias generadas</div>
+      </div>
+      <div class="cw"><canvas id="ch-trabajadores"></canvas></div>
+    </div>
+    <div class="cc" style="animation-delay:.44s">
+      <div class="cch">
+        <div class="cct">Participación por Empresa</div>
+        <div class="ccb">por ganancias</div>
+      </div>
+      <div class="cw"><canvas id="ch-empresas"></canvas></div>
+    </div>
+  </div>
+
+  <div class="slbl">Ranking de ciudades</div>
+  <div class="cc" style="padding:22px;margin-bottom:26px;animation:up .5s ease both;animation-delay:.48s">
+    <div id="city-rank"><div style="color:var(--muted);font-size:13px">Cargando…</div></div>
+  </div>
+
+  <div class="slbl">Detalle de registros</div>
+  <div class="tcard" style="animation-delay:.52s">
+    <div class="thead-row">
+      <h3>Registros filtrados</h3>
+      <span class="ccb" id="t-count">—</span>
+    </div>
+    <div class="twrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Orden</th>
+            <th>Fecha</th>
+            <th>Ciudad</th>
+            <th>Trabajador</th>
+            <th>Empresa</th>
+            <th>Tipo Servicio</th>
+            <th>Ganancias</th>
+            <th>Precio Total</th>
+            <th>Rentabilidad</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="t-body">
+          <tr><td colspan="10" style="text-align:center;padding:32px;color:var(--muted)">Cargando datos…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer style="text-align:center;padding:20px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);position:relative;z-index:1">
+  QUICK GO · Tablero Operacional · Datos en vivo desde Google Sheets · Auto-actualización cada 5 min
+</footer>
+
+<script>
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSm9Eg2B_RpqmnGYxEQYPS-depNOOQIfbaXXzSdc54LF4vAJqBgkwOxUDRcPR4fgY5vIq8Dq3gg9YtJ/pub?output=csv";
+
+// Mapeo de columnas exactas de la hoja (con normalización de encoding)
+const C = {
+  orden:       "Número de orden",
+  fecha:       "Fecha de creación",
+  ciudad:      "Ciudad",
+  servicio:    "Tipo de Servicio",
+  nombre:      "Nombre",
+  trabajador:  "Nombre Trabajador",
+  empresa:     "Empresa",
+  ganancia:    "Ganancias",
+  precio:      "Precio Total",
+  rentabilidad:"Rentabilidad",
+  estado:      "Estado",
+  mes:         "MES",
+};
+
+let ALL = [];
+let PERIOD = "todo";
+const CH = {};
+const COLORS = ["#f0b429","#34d399","#38bdf8","#a78bfa","#fb923c","#f87171","#2dd4bf","#e879f9","#facc15","#4ade80"];
+
+// Normalizar texto con caracteres latinos mal codificados
+function norm(s){
+  return (s||"")
+    .replace(/Ã©/g,"é").replace(/Ã³/g,"ó").replace(/Ãº/g,"ú")
+    .replace(/Ã¡/g,"á").replace(/Ã­/g,"í").replace(/Ã±/g,"ñ")
+    .replace(/Ã\x89/g,"É").replace(/Ã\x93/g,"Ó").replace(/Ãš/g,"Ú")
+    .replace(/Ã\x81/g,"Á").replace(/Ã\x8d/g,"Í").replace(/Ã'/g,"Ñ")
+    .replace(/Ã¼/g,"ü").replace(/Ãœ/g,"Ü")
+    .replace(/NÃºmero/g,"Número").replace(/creaciÃ³n/g,"creación")
+    .replace(/MÃ©todo/g,"Método").replace(/DirecciÃ³n/g,"Dirección");
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const headers = lines[0].split(",").map(h => norm(h.replace(/^"|"$/g,"").trim()));
+  return lines.slice(1).filter(l => l.trim()).map(line => {
+    const vals = []; let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { inQ = !inQ; continue; }
+      if (c === ',' && !inQ) { vals.push(cur); cur = ""; continue; }
+      cur += c;
+    }
+    vals.push(cur);
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = norm((vals[i]||"").trim()); });
+    return obj;
+  });
+}
+
+function parseFecha(s) {
+  if (!s) return null;
+  const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (!m) return null;
+  const yr = m[3].length === 2 ? 2000 + parseInt(m[3]) : parseInt(m[3]);
+  return new Date(yr, parseInt(m[1])-1, parseInt(m[2]));
+}
+
+function num(s){ const n = parseInt((s||"").replace(/[^0-9-]/g,"")); return isNaN(n)?0:n; }
+
+function cop(n){
+  if(!n && n!==0) return "—";
+  if(n>=1e9) return "$ "+(n/1e9).toFixed(2)+" B";
+  if(n>=1e6) return "$ "+(n/1e6).toFixed(2)+" M";
+  if(n>=1e3) return "$ "+(n/1e3).toFixed(1)+" K";
+  return "$ "+n.toLocaleString("es-CO");
+}
+
+function filterPeriod(rows){
+  if(PERIOD==="todo") return rows;
+  const now = new Date();
+  const mesesIdx = {enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,octubre:9,noviembre:10,diciembre:11};
+  if(mesesIdx[PERIOD]!==undefined){
+    return rows.filter(r=>(r[C.mes]||"").toLowerCase().trim()===PERIOD);
+  }
+  return rows.filter(r=>{
+    const d = parseFecha(r[C.fecha]); if(!d) return false;
+    if(PERIOD==="hoy") return d.toDateString()===now.toDateString();
+    if(PERIOD==="semana"){
+      const sw = new Date(now); sw.setDate(sw.getDate()-sw.getDay()); sw.setHours(0,0,0,0);
+      return d>=sw;
+    }
+    if(PERIOD==="mes") return d>=new Date(now.getFullYear(),now.getMonth(),1);
+    return true;
+  });
+}
+
+function applyFilters(rows){
+  const vc = document.getElementById("f-ciudad").value;
+  const ve = document.getElementById("f-empresa").value;
+  const vt = document.getElementById("f-trabajador").value;
+  const vs = document.getElementById("f-servicio").value;
+  const vst= document.getElementById("f-estado").value;
+  return rows.filter(r=>
+    (!vc||r[C.ciudad]===vc)&&(!ve||r[C.empresa]===ve)&&
+    (!vt||r[C.trabajador]===vt)&&(!vs||r[C.servicio]===vs)&&
+    (!vst||r[C.estado]===vst)
+  );
+}
+
+function fillSelect(id, vals){
+  const sel = document.getElementById(id), cur = sel.value;
+  while(sel.options.length>1) sel.remove(1);
+  [...new Set(vals)].filter(Boolean).sort().forEach(v=>{
+    const o = document.createElement("option"); o.value=o.textContent=v; sel.appendChild(o);
+  });
+  if(cur) sel.value=cur;
+}
+
+function mkChart(id,type,labels,datasets,extraScales={}){
+  if(CH[id]){CH[id].destroy();delete CH[id];}
+  const ctx = document.getElementById(id); if(!ctx) return;
+  CH[id] = new Chart(ctx,{
+    type,
+    data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:"#94a3b8",font:{family:"Outfit",size:11},boxWidth:12,padding:14}},
+        tooltip:{backgroundColor:"rgba(14,17,23,.96)",titleColor:"#e2e8f0",bodyColor:"#94a3b8",padding:12,cornerRadius:8,callbacks:{
+          label: ctx => {
+            const v = ctx.parsed.y ?? ctx.parsed;
+            return typeof v === 'number' && v > 1000 ? " "+cop(v) : " "+v;
+          }
+        }}
+      },
+      scales: type==="doughnut"||type==="pie" ? {} : {
+        x:{ticks:{color:"#64748b",font:{size:11},maxTicksLimit:14},grid:{color:"rgba(255,255,255,.04)"}},
+        y:{ticks:{color:"#64748b",font:{size:11},callback:v=>cop(v)},grid:{color:"rgba(255,255,255,.04)"}},
+        ...extraScales
+      }
+    }
+  });
+}
+
+function render(){
+  const period = filterPeriod(ALL);
+  const rows   = applyFilters(period);
+
+  // KPIs
+  const gan   = rows.reduce((s,r)=>s+num(r[C.ganancia]),0);
+  const prec  = rows.reduce((s,r)=>s+num(r[C.precio]),0);
+  const margen= prec ? ((gan/prec)*100).toFixed(1)+"%" : "—";
+  const nTrab = new Set(rows.map(r=>r[C.trabajador]).filter(Boolean)).size;
+  const nCiu  = new Set(rows.map(r=>r[C.ciudad]).filter(Boolean)).size;
+
+  document.getElementById("k-gan").textContent     = cop(gan);
+  document.getElementById("k-gan-sub").textContent  = rows.length+" servicios";
+  document.getElementById("k-precio").textContent  = cop(prec);
+  document.getElementById("k-rent").textContent    = margen;
+  document.getElementById("k-serv").textContent    = rows.length.toLocaleString("es-CO");
+  document.getElementById("k-trab").textContent    = nTrab;
+  document.getElementById("k-ciu").textContent     = nCiu;
+  const kd = document.getElementById("k-gan-d");
+  kd.textContent = "Margen bruto: "+margen; kd.className="kdelta eq";
+
+  // Poblar filtros
+  fillSelect("f-ciudad",    period.map(r=>r[C.ciudad]));
+  fillSelect("f-empresa",   period.map(r=>r[C.empresa]));
+  fillSelect("f-trabajador",period.map(r=>r[C.trabajador]));
+  fillSelect("f-servicio",  period.map(r=>r[C.servicio]));
+  fillSelect("f-estado",    period.map(r=>r[C.estado]));
+
+  // Chart tiempo — agrupa por fecha
+  const tMap = {};
+  rows.forEach(r=>{
+    const d = parseFecha(r[C.fecha]); if(!d) return;
+    const k = d.toLocaleDateString("es-CO",{day:"2-digit",month:"2-digit"});
+    tMap[k]=(tMap[k]||0)+num(r[C.ganancia]);
+  });
+  const tKeys = Object.keys(tMap).sort((a,b)=>{
+    const [da,ma]=a.split("/").map(Number);
+    const [db,mb]=b.split("/").map(Number);
+    return (ma-mb)||(da-db);
+  });
+  mkChart("ch-tiempo","line",tKeys,[{
+    label:"Ganancias diarias",
+    data:tKeys.map(k=>tMap[k]),
+    borderColor:"#f0b429",backgroundColor:"rgba(240,180,41,.09)",
+    tension:.4,fill:true,pointRadius:3,pointHoverRadius:7,
+    pointBackgroundColor:"#f0b429",
+  }]);
+  document.getElementById("b-tiempo").textContent = tKeys.length+" días con registros";
+
+  // Chart ciudad
+  const cMap={};
+  rows.forEach(r=>{const c=r[C.ciudad];if(c)cMap[c]=(cMap[c]||0)+num(r[C.ganancia]);});
+  const cTop=Object.entries(cMap).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  mkChart("ch-ciudad","bar",cTop.map(x=>x[0]),[{
+    label:"Ganancias",data:cTop.map(x=>x[1]),
+    backgroundColor:cTop.map((_,i)=>COLORS[i%COLORS.length]+"bb"),
+    borderRadius:6,borderSkipped:false,
+  }]);
+  document.getElementById("b-ciudad").textContent = cTop.length+" ciudades";
+
+  // Chart servicio
+  const sMap={};
+  rows.forEach(r=>{const s=r[C.servicio];if(s)sMap[s]=(sMap[s]||0)+1;});
+  const sEnt=Object.entries(sMap).sort((a,b)=>b[1]-a[1]);
+  mkChart("ch-servicio","doughnut",sEnt.map(x=>x[0]),[{
+    data:sEnt.map(x=>x[1]),
+    backgroundColor:COLORS.map(c=>c+"bb"),
+    borderWidth:0,hoverOffset:8,
+  }]);
+
+  // Chart trabajadores top10
+  const wMap={};
+  rows.forEach(r=>{const w=r[C.trabajador];if(w)wMap[w]=(wMap[w]||0)+num(r[C.ganancia]);});
+  const wTop=Object.entries(wMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  mkChart("ch-trabajadores","bar",wTop.map(x=>x[0]),[{
+    label:"Ganancias",data:wTop.map(x=>x[1]),
+    backgroundColor:"rgba(167,139,250,.7)",
+    borderRadius:5,borderSkipped:false,
+  }],{x:{ticks:{color:"#64748b",font:{size:10},maxRotation:38}},y:{}});
+
+  // Chart empresas
+  const eMap={};
+  rows.forEach(r=>{const e=r[C.empresa];if(e)eMap[e]=(eMap[e]||0)+num(r[C.ganancia]);});
+  const eTop=Object.entries(eMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  mkChart("ch-empresas","pie",eTop.map(x=>{const n=x[0];return n.length>24?n.slice(0,22)+"…":n;}),[{
+    data:eTop.map(x=>x[1]),
+    backgroundColor:COLORS.map(c=>c+"bb"),
+    borderWidth:0,hoverOffset:8,
+  }]);
+
+  // City rank bars
+  const maxG = cTop.length ? cTop[0][1] : 1;
+  document.getElementById("city-rank").innerHTML =
+    `<div class="city-list">${cTop.map(([nm,gn])=>`
+      <div class="city-item">
+        <div class="city-nm" title="${nm}">${nm}</div>
+        <div class="city-track"><div class="city-bar" style="width:${(gn/maxG*100).toFixed(1)}%"></div></div>
+        <div class="city-vl">${cop(gn)}</div>
+      </div>`).join("")}
+    </div>`;
+
+  // Table
+  document.getElementById("t-count").textContent = rows.length.toLocaleString("es-CO")+" registros";
+  const tbody = document.getElementById("t-body");
+  const shown = rows.slice(0,500);
+  if(!shown.length){
+    tbody.innerHTML=`<tr><td colspan="10" style="text-align:center;padding:30px;color:var(--muted)">Sin registros para los filtros seleccionados.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = shown.map(r=>{
+    const est=(r[C.estado]||"").toLowerCase();
+    const cls=est.includes("finaliz")?"fin":est.includes("cancel")?"can":est.includes("pend")?"pen":"def";
+    const emp=(r[C.empresa]||"—"); const empShort=emp.length>26?emp.slice(0,24)+"…":emp;
+    return `<tr>
+      <td style="color:var(--muted2);font-size:11px">${r[C.orden]||"—"}</td>
+      <td>${r[C.fecha]||"—"}</td>
+      <td>${r[C.ciudad]||"—"}</td>
+      <td>${r[C.trabajador]||"—"}</td>
+      <td title="${emp}">${empShort}</td>
+      <td>${r[C.servicio]||"—"}</td>
+      <td class="num">${cop(num(r[C.ganancia]))}</td>
+      <td class="num">${cop(num(r[C.precio]))}</td>
+      <td style="color:var(--blue)">${cop(num(r[C.rentabilidad]))}</td>
+      <td><span class="pill ${cls}">${r[C.estado]||"—"}</span></td>
+    </tr>`;
+  }).join("");
+  if(rows.length>500){
+    tbody.innerHTML+=`<tr><td colspan="10" style="text-align:center;padding:14px;color:var(--muted);font-size:12px">
+      Mostrando 500 de ${rows.length.toLocaleString("es-CO")} registros — usa los filtros para ver más.</td></tr>`;
+  }
+}
+
+function setPeriod(p,el){
+  PERIOD=p;
+  document.querySelectorAll(".ptab").forEach(b=>b.classList.remove("on"));
+  if(el) el.classList.add("on");
+  render();
+}
+
+async function init(){
+  try{
+    const res = await fetch(SHEET_URL);
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const text = await res.text();
+    ALL = parseCSV(text);
+    document.getElementById("err").classList.remove("show");
+    document.getElementById("ts").textContent =
+      "Actualizado "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"});
+    render();
+  } catch(e){
+    console.error(e);
+    document.getElementById("err").classList.add("show");
+    document.getElementById("ts").textContent="Error al cargar";
+  } finally {
+    setTimeout(()=>document.getElementById("loader").classList.add("out"),600);
+  }
+}
+
+init();
+setInterval(init, 5*60*1000);
+</script>
+</body>
+</html>
